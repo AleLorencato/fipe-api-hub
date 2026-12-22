@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["public", "api_hub"]
+}
+
+// ============================================================================
+// Schema "public" — Tabelas FIPE já populadas pelo backend do TCC
+// ============================================================================
+
+model FipeBrand {
+  id          BigInt      @id @default(autoincrement())
+  externalId  BigInt      @map("external_id")
+  vehicleType Int         @default(1) @map("vehicle_type") @db.SmallInt
+  name        String      @db.VarChar(255)
+  rawName     String      @map("raw_name") @db.VarChar(255)
+  createdAt   DateTime?   @map("created_at")
+  updatedAt   DateTime?   @map("updated_at")
+
+  models FipeModel[]
+
+  @@unique([externalId, vehicleType], map: "fipe_brands_external_type_unique")
+  @@index([vehicleType, name], map: "fipe_brands_type_name_index")
+  @@map("fipe_brands")
+  @@schema("public")
+}
+
+model FipeModel {
+  id          BigInt    @id @default(autoincrement())
+  fipeBrandId BigInt    @map("fipe_brand_id")
+  externalId  BigInt    @map("external_id")
+  fipeCode    String    @map("fipe_code") @db.VarChar(20)
+  name        String    @db.VarChar(255)
+  yearsRange  String?   @map("years_range") @db.VarChar(50)
+  createdAt   DateTime? @map("created_at")
+  updatedAt   DateTime? @map("updated_at")
+
+  brand FipeBrand @relation(fields: [fipeBrandId], references: [id], onDelete: Cascade)
+
+  @@unique([fipeBrandId, externalId], map: "fipe_models_brand_external_unique")
+  @@index([fipeCode], map: "fipe_models_fipe_code_index")
+  @@index([fipeBrandId, name], map: "fipe_models_brand_name_index")
+  @@map("fipe_models")
+  @@schema("public")
+}
+
+model FipePrice {
+  id             BigInt    @id @default(autoincrement())
+  fipeCode       String    @map("fipe_code") @db.VarChar(255)
+  modelYear      String    @map("model_year") @db.VarChar(255)
+  yearId         String?   @map("year_id") @db.VarChar(20)
+  fuel           String    @db.VarChar(255)
+  price          Decimal   @db.Decimal(10, 2)
+  referenceMonth String?   @map("reference_month") @db.VarChar(7)
+  createdAt      DateTime? @map("created_at")
+  updatedAt      DateTime? @map("updated_at")
+
+  @@unique([fipeCode, modelYear, fuel, referenceMonth], map: "fipe_prices_code_year_fuel_month_unique")
+  @@index([fipeCode, referenceMonth], map: "fipe_prices_code_month_index")
+  @@map("fipe_prices")
+  @@schema("public")
+}
+
+// ============================================================================
+// Schema "api_hub" — Tabelas exclusivas do Hub (Etapa 2: Planos, Keys e Uso)
+// ============================================================================
